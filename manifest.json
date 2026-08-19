@@ -1,0 +1,17 @@
+{
+  "name": "CityBuilder VN",
+  "short_name": "CityBuilder",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0e151c",
+  "theme_color": "#17212b",
+  "description": "Game xây dựng và quản lý thành phố chạy trên iPhone.",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#17212b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CityBuilder VN">
+<link rel="manifest" href="manifest.json">
+<title>CityBuilder VN</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#0e151c;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button{font:inherit;color:inherit}
+#app{height:100%;display:flex;flex-direction:column}
+header{height:58px;padding:7px 10px;display:flex;align-items:center;justify-content:space-between;background:#17212b;flex:none;padding-top:max(7px,env(safe-area-inset-top))}
+.title{font-weight:800;font-size:17px}.sub{font-size:10px;color:#9eabb7}.topbtn{border:0;background:#263746;border-radius:10px;padding:9px 11px;margin-left:5px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);background:#202c37;border-bottom:1px solid #354654;flex:none}.stat{text-align:center;padding:5px 2px;font-size:12px}.stat b{display:block;font-size:13px}.stat small{font-size:9px;color:#9eabb7}
+#worldWrap{position:relative;flex:1;min-height:0;background:#80ad61;overflow:hidden}#world{width:100%;height:100%;display:block;touch-action:none}
+#hint{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);background:#17212bd9;border-radius:18px;padding:7px 12px;font-size:11px;white-space:nowrap;pointer-events:none}
+.toolbar{height:91px;background:#17212b;border-top:1px solid #354654;display:flex;gap:6px;padding:7px 7px calc(7px + env(safe-area-inset-bottom));overflow-x:auto;flex:none}.tool{min-width:66px;border:0;border-radius:11px;background:#263746;padding:5px 4px}.tool.active{background:#2878d4}.tool .ico{font-size:22px}.tool span{display:block;font-size:9px;margin-top:2px}.cost{color:#b7c5cf;font-size:8px}
+#panel{position:absolute;left:8px;right:8px;top:8px;background:#17212bf5;border:1px solid #40515e;border-radius:15px;padding:12px;display:none;z-index:4;box-shadow:0 8px 30px #0008}.row{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:12px}.panelbtn{border:0;background:#2878d4;border-radius:9px;padding:8px 12px;margin-top:7px}.danger{background:#6a3333}.close{float:right;border:0;background:transparent;font-size:20px}
+#overlay{position:absolute;inset:0;background:#0009;display:none;z-index:10;align-items:center;justify-content:center;padding:18px}.modal{background:#17212b;border:1px solid #455866;border-radius:18px;max-width:420px;width:100%;padding:18px;box-shadow:0 15px 50px #000b}.modal h2{margin:0 0 8px}.modal p{color:#b7c5cf;font-size:13px;line-height:1.45}.modal button{border:0;background:#2878d4;border-radius:10px;padding:10px 14px;margin:4px}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div><div class="title">🏙️ CityBuilder VN</div><div class="sub">Xây dựng • Quản lý • Phát triển</div></div>
+  <div><button class="topbtn" id="pause">⏸️</button><button class="topbtn" id="menu">☰</button></div>
+</header>
+<div class="stats">
+  <div class="stat">💰<b id="money">50.000</b><small>Ngân sách</small></div>
+  <div class="stat">👥<b id="pop">0</b><small>Dân số</small></div>
+  <div class="stat">😊<b id="happy">70%</b><small>Hạnh phúc</small></div>
+  <div class="stat">⚡<b id="power">0/0</b><small>Điện</small></div>
+  <div class="stat">💧<b id="water">0/0</b><small>Nước</small></div>
+</div>
+<div id="worldWrap">
+  <canvas id="world"></canvas>
+  <div id="hint">Chọn công trình bên dưới rồi chạm vào bản đồ</div>
+  <div id="panel">
+    <button class="close" id="closePanel">×</button>
+    <h3 id="panelTitle" style="margin:0 0 8px">Thành phố</h3>
+    <div class="row"><span>Dân số</span><b id="pPop">0</b></div>
+    <div class="row"><span>Thu nhập / 10 giây</span><b id="pIncome">0</b></div>
+    <div class="row"><span>Chi phí / 10 giây</span><b id="pExpense">0</b></div>
+    <div class="row"><span>Đường</span><b id="pRoad">0</b></div>
+    <div class="row"><span>Nhà</span><b id="pHouse">0</b></div>
+    <div class="row"><span>Thương mại</span><b id="pShop">0</b></div>
+    <div class="row"><span>Công nghiệp</span><b id="pFactory">0</b></div>
+    <div class="row"><span>Dịch vụ</span><b id="pService">0</b></div>
+    <button class="panelbtn" id="saveBtn">💾 Lưu ngay</button>
+    <button class="panelbtn danger" id="resetBtn">♻️ Thành phố mới</button>
+  </div>
+</div>
+<div class="toolbar">
+<button class="tool" data-build="road"><div class="ico">🛣️</div><span>Đường</span><div class="cost">120</div></button>
+<button class="tool" data-build="house"><div class="ico">🏠</div><span>Nhà</span><div class="cost">900</div></button>
+<button class="tool" data-build="shop"><div class="ico">🏪</div><span>Thương mại</span><div class="cost">1.500</div></button>
+<button class="tool" data-build="factory"><div class="ico">🏭</div><span>Công nghiệp</span><div class="cost">2.400</div></button>
+<button class="tool" data-build="power"><div class="ico">⚡</div><span>Điện</span><div class="cost">5.000</div></button>
+<button class="tool" data-build="water"><div class="ico">💧</div><span>Nước</span><div class="cost">4.500</div></button>
+<button class="tool" data-build="park"><div class="ico">🌳</div><span>Công viên</span><div class="cost">1.200</div></button>
+<button class="tool" data-build="school"><div class="ico">🏫</div><span>Trường học</span><div class="cost">6.000</div></button>
+<button class="tool" data-build="hospital"><div class="ico">🏥</div><span>Bệnh viện</span><div class="cost">9.000</div></button>
+<button class="tool" data-build="police"><div class="ico">🚓</div><span>Cảnh sát</span><div class="cost">7.000</div></button>
+<button class="tool" data-build="fire"><div class="ico">🚒</div><span>Cứu hỏa</span><div class="cost">7.000</div></button>
+<button class="tool" id="bulldoze"><div class="ico">🗑️</div><span>Xóa</span><div class="cost">hoàn 40%</div></button>
+</div>
+</div>
+<div id="overlay"><div class="modal">
+<h2>☰ CityBuilder VN</h2>
+<p><b>Mục tiêu:</b> xây một thành phố có dân cư, việc làm và dịch vụ cân bằng.</p>
+<p>🏠 Nhà phải đặt gần đường. 🏪/🏭 tạo việc làm. ⚡ và 💧 cung cấp hạ tầng. 🌳 tăng hạnh phúc. 🏫 🏥 🚓 🚒 hỗ trợ dịch vụ.</p>
+<button id="resume">Tiếp tục</button><button id="newGame" class="danger">Thành phố mới</button>
+</div></div>
+<script>
+const canvas=document.getElementById('world'),ctx=canvas.getContext('2d'),wrap=document.getElementById('worldWrap');
+const N=24, KEY='citybuilder_vn_complete_v1';
+const defs={
+road:{cost:120,emoji:'🛣️'},house:{cost:900,pop:8,job:0,emoji:'🏠'},shop:{cost:1500,pop:2,job:6,emoji:'🏪'},
+factory:{cost:2400,pop:4,job:14,emoji:'🏭'},power:{cost:5000,power:80,emoji:'⚡'},water:{cost:4500,water:80,emoji:'💧'},
+park:{cost:1200,happy:4,emoji:'🌳'},school:{cost:6000,service:'school',happy:3,emoji:'🏫'},
+hospital:{cost:9000,service:'hospital',happy:4,emoji:'🏥'},police:{cost:7000,service:'police',happy:3,emoji:'🚓'},fire:{cost:7000,service:'fire',happy:3,emoji:'🚒'}
+};
+let state=load()||{money:50000,grid:Array.from({length:N},()=>Array(N).fill(null)),paused:false,day:1};
+let selected='road',last=performance.now(),acc=0,toastTimer=0;
+function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state)); toast('💾 Đã lưu thành phố')}
+function fmt(n){return Math.floor(n).toLocaleString('vi-VN')}
+function counts(){let c={road:0,house:0,shop:0,factory:0,power:0,water:0,park:0,school:0,hospital:0,police:0,fire:0};for(let r of state.grid)for(let v of r)if(v)c[v]++;return c}
+function metrics(){let c=counts(),pop=c.house*8+c.shop*2+c.factory*4,job=c.shop*6+c.factory*14,power=c.power*80,water=c.water*80;
+let needPower=Math.ceil(pop/25)*10,needWater=Math.ceil(pop/25)*10;
+let happy=70+c.park*4+c.school*3+c.hospital*4+c.police*3+c.fire*3;
+if(power<needPower)happy-=12;if(water<needWater)happy-=12;if(job<Math.ceil(pop*.35))happy-=8;
+happy=Math.max(0,Math.min(100,happy));
+let income=Math.floor(pop*.8+c.shop*18+c.factory*30),expense=c.road*3+c.power*45+c.water*40+c.school*35+c.hospital*55+c.police*45+c.fire*45+c.park*8;
+return {c,pop,job,power,water,needPower,needWater,happy,income,expense}}
+function resize(){let d=devicePixelRatio||1,w=wrap.clientWidth,h=wrap.clientHeight;canvas.width=w*d;canvas.height=h*d;canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.setTransform(d,0,0,d,0,0);draw()}
+function cell(){return Math.min(wrap.clientWidth/N,wrap.clientHeight/N)}
+function draw(){
+let s=cell(),ox=(wrap.clientWidth-N*s)/2,oy=(wrap.clientHeight-N*s)/2;ctx.clearRect(0,0,wrap.clientWidth,wrap.clientHeight);
+ctx.fillStyle='#84ae62';ctx.fillRect(0,0,wrap.clientWidth,wrap.clientHeight);
+for(let y=0;y<N;y++)for(let x=0;x<N;x++){let px=ox+x*s,py=oy+y*s;ctx.fillStyle=(x+y)%2?'#86b365':'#82ad61';ctx.fillRect(px,py,s,s);ctx.strokeStyle='#6e9954';ctx.strokeRect(px,py,s,s);
+let v=state.grid[y][x];if(v){let bg={road:'#444d53',house:'#d8b28a',shop:'#d98d4b',factory:'#777d84',power:'#e6bd39',water:'#4597e3',park:'#4f9c52',school:'#cfc8b2',hospital:'#e3d6d6',police:'#6689b4',fire:'#c65b4d'}[v];ctx.fillStyle=bg;ctx.fillRect(px+2,py+2,s-4,s-4);ctx.font=Math.max(12,s*.55)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(defs[v].emoji,px+s/2,py+s/2)}}
+}
+function updateUI(){let m=metrics();document.getElementById('money').textContent=fmt(state.money);document.getElementById('pop').textContent=fmt(m.pop);document.getElementById('happy').textContent=m.happy+'%';document.getElementById('power').textContent=m.power+'/'+m.needPower;document.getElementById('water').textContent=m.water+'/'+m.needWater}
+function toast(t){let e=document.getElementById('hint');e.textContent=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.textContent='Chọn công trình bên dưới rồi chạm vào bản đồ',2200)}
+function nearRoad(x,y){for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){let xx=x+dx,yy=y+dy;if(xx>=0&&xx<N&&yy>=0&&yy<N&&state.grid[yy][xx]==='road')return true}return false}
+function place(x,y){
+if(x<0||y<0||x>=N||y>=N)return;
+if(selected==='bulldoze'){let old=state.grid[y][x];if(!old){toast('Ô này đang trống');return}state.money+=Math.floor((defs[old].cost||0)*.4);state.grid[y][x]=null;save();draw();updateUI();return}
+if(state.grid[y][x]){toast('⚠️ Ô này đã có công trình');return}
+let d=defs[selected];if(state.money<d.cost){toast('💸 Không đủ tiền');return}
+if(selected!=='road'&&!nearRoad(x,y)){toast('🛣️ Hãy xây công trình cạnh đường');return}
+state.money-=d.cost;state.grid[y][x]=selected;save();draw();updateUI()
+}
+canvas.addEventListener('pointerdown',e=>{let r=canvas.getBoundingClientRect(),s=cell(),ox=(wrap.clientWidth-N*s)/2,oy=(wrap.clientHeight-N*s)/2;place(Math.floor((e.clientX-r.left-ox)/s),Math.floor((e.clientY-r.top-oy)/s))});
+document.querySelectorAll('[data-build]').forEach(b=>b.onclick=()=>{selected=b.dataset.build;document.querySelectorAll('.tool').forEach(x=>x.classList.remove('active'));b.classList.add('active');toast('Đã chọn '+b.innerText)});
+document.getElementById('bulldoze').onclick=()=>{selected='bulldoze';document.querySelectorAll('.tool').forEach(x=>x.classList.remove('active'));document.getElementById('bulldoze').classList.add('active');toast('🗑️ Chọn ô để xóa')};
+document.getElementById('pause').onclick=()=>{state.paused=!state.paused;document.getElementById('pause').textContent=state.paused?'▶️':'⏸️';save()};
+document.getElementById('menu').onclick=()=>document.getElementById('overlay').style.display='flex';
+document.getElementById('resume').onclick=()=>document.getElementById('overlay').style.display='none';
+document.getElementById('closePanel').onclick=()=>document.getElementById('panel').style.display='none';
+document.getElementById('saveBtn').onclick=save;
+function newGame(){if(confirm('Xóa thành phố hiện tại và bắt đầu lại?')){localStorage.removeItem(KEY);state={money:50000,grid:Array.from({length:N},()=>Array(N).fill(null)),paused:false,day:1};document.getElementById('overlay').style.display='none';draw();updateUI();toast('🌱 Thành phố mới đã sẵn sàng')}}
+document.getElementById('newGame').onclick=newGame;document.getElementById('resetBtn').onclick=newGame;
+function showPanel(){let m=metrics();document.getElementById('pPop').textContent=fmt(m.pop);document.getElementById('pIncome').textContent=fmt(m.income);document.getElementById('pExpense').textContent=fmt(m.expense);for(let k of ['road','house','shop','factory'])document.getElementById('p'+k[0].toUpperCase()+k.slice(1)).textContent=m.c[k];document.getElementById('pService').textContent=m.c.school+m.c.hospital+m.c.police+m.c.fire;document.getElementById('panel').style.display='block'}
+document.getElementById('menu').addEventListener('dblclick',showPanel);
+setInterval(()=>{if(state.paused)return;let m=metrics();state.money+=m.income-m.expense;state.day++;if(state.money<0){state.money=0;toast('⚠️ Ngân sách đã cạn')}} ,10000);
+setInterval(()=>{if(!state.paused){save();updateUI();draw()}},1000);
+window.addEventListener('resize',resize);document.querySelector('[data-build="road"]').classList.add('active');resize();updateUI();
+</script>
+</body>
+</html>
